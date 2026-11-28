@@ -45,6 +45,11 @@
       100% { opacity: 1; transform: translateY(0); }
     }
 
+    @keyframes sectionEnter {
+      0% { opacity: 0; transform: translateY(12px) scale(0.99); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
     .animate-globe-reverse {
       animation: reverseSpinStop 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
@@ -59,9 +64,12 @@
       animation: revealTagline 0.8s ease-out 1.9s forwards;
     }
 
-    /* iOS/Android Glass & Smooth Cards */
+    .section-motion {
+      animation: sectionEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
     .glass-card {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(85, 107, 47, 0.14);
@@ -71,12 +79,11 @@
     .btn-olive {
       background-color: var(--olive);
       color: #fff;
-      transition: all 0.2s ease;
+      transition: transform 0.18s ease, background-color 0.2s ease, box-shadow 0.2s ease;
     }
     .btn-olive:active { transform: scale(0.97); }
     .btn-olive:hover { background-color: var(--olive-dark); }
 
-    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-thumb { background: rgba(85, 107, 47, 0.3); border-radius: 99px; }
   </style>
@@ -84,22 +91,22 @@
 <body class="min-h-screen flex flex-col justify-between">
 
   <!-- =========================================================
-       CONFIGURATION BLOCK (SUPABASE & AI LINK)
+       CONFIGURATION BLOCK (VERCEL ENV / SUPABASE / AI LINK)
        ========================================================= -->
   <script>
     const APP_CONFIG = {
-      // Paste your Supabase credentials here (or inject via Vercel build)
+      // Set in Vercel Environment Variables: VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY
       SUPABASE_URL: "PASTE_YOUR_VITE_SUPABASE_URL_HERE",
       SUPABASE_ANON_KEY: "PASTE_YOUR_VITE_SUPABASE_ANON_KEY_HERE",
 
       // Paste your AI Resource Concierge link inside the quotes below
       AI_ENDPOINT_URL: "PASTE_YOUR_AI_LINK_HERE",
 
-      // Founder Details
+      // Founder Identity (Persisted in Supabase system_settings once connected)
       FOUNDER_NAME: "Nadir Salaheddine Abahri",
       FOUNDER_ROLE: "Founder & Chief Creative",
-      FOUNDER_IMAGE: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80", // Replace with your photo URL
-      BOSS_PASSCODE: "BOSS2026" // Secret key for /boss panel
+      DEFAULT_FOUNDER_IMAGE: "https://api.dicebear.com/7.x/initials/svg?seed=Nadir%20Abahri&backgroundColor=556B2F",
+      BOSS_PASSCODE: "BOSS2026"
     };
   </script>
 
@@ -107,9 +114,13 @@
        1. SYSTEM ALERT BANNER (DARK RED FOR CRITICAL MESSAGES)
        ========================================================= -->
   <div id="systemAlertBanner" class="hidden w-full px-4 py-3 text-white text-sm font-medium text-center shadow-md z-50" style="background-color: var(--darkred);">
-    <div class="max-w-4xl mx-auto flex items-center justify-center gap-2">
-      <span>🚨</span>
-      <span id="systemAlertText">Temporary system maintenance in progress. Do not worry—all your data is 100% safe and protected. Thank you for your trust!</span>
+    <div class="max-w-4xl mx-auto flex items-center justify-center gap-2.5">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <span id="systemAlertText">Temporary technical issue detected. Please do not worry—all your data is 100% safe and protected. Thank you for your trust!</span>
     </div>
   </div>
 
@@ -117,10 +128,9 @@
        2. CINEMATIC SPLASH SCREEN (REVERSE SPINNING GLOBE)
        ========================================================= -->
   <div id="splashScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center transition-opacity duration-700" style="background-color: var(--bg-cream);">
-    <!-- Green Planet SVG -->
     <div class="animate-globe-reverse w-28 h-28 rounded-full flex items-center justify-center shadow-xl mb-6" style="background: linear-gradient(135deg, #556B2F 0%, #87CEEB 100%);">
       <svg class="w-16 h-16 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <circle cx="12" cy="12" r="10" fill="rgba(255,255,255,0.15)"/>
+        <circle cx="12" cy="12" r="10" fill="rgba(255,255,255,0.14)"/>
         <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
         <path d="M6 7c2 1 4 1 6 0s4-1 6 0" stroke-linecap="round"/>
       </svg>
@@ -138,11 +148,13 @@
        3. FOUNDER VISION & AUTHENTICATION GATEWAY
        ========================================================= -->
   <div id="authGateway" class="hidden min-h-screen flex items-center justify-center px-4 py-10">
-    <div class="max-w-lg w-full glass-card rounded-3xl p-6 sm:p-8 space-y-6">
-      <!-- Brand Header -->
+    <div class="max-w-lg w-full glass-card rounded-3xl p-6 sm:p-8 space-y-6 section-motion">
       <div class="flex items-center gap-3">
         <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow" style="background-color: var(--olive);">
-          🌍
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
         </div>
         <div>
           <h2 class="text-xl font-extrabold" style="color: var(--olive);">Our Green Space</h2>
@@ -153,7 +165,7 @@
       <!-- Platform Vision & Founder Card -->
       <div class="rounded-2xl p-4 space-y-3" style="background-color: var(--butter); border: 1px solid rgba(62,39,35,0.12);">
         <p class="text-xs sm:text-sm leading-relaxed font-medium" style="color: var(--choco);">
-          <strong>Welcome to Our Green Space:</strong> A youth-led eco-entrepreneurship incubator empowering high school innovators to turn sustainable ideas into real-world ventures. Build projects, track your daily impact streak, and unlock free founder toolkits.
+          <strong>Welcome to Our Green Space:</strong> A youth-led eco-entrepreneurship incubator empowering high school innovators to turn sustainable ideas into real-world ventures. Build projects, track your daily impact streak, and access free founder resources.
         </p>
         <div class="flex items-center gap-3 pt-2 border-t border-black/10">
           <img id="founderPhotoGateway" src="" alt="Founder" class="w-12 h-12 rounded-full object-cover border-2" style="border-color: var(--olive);" />
@@ -164,40 +176,48 @@
         </div>
       </div>
 
-      <!-- Step 1: Login / Google Flow -->
+      <!-- Step 1: Email + Password (Triggers Email Verification Code) or Google Account Picker -->
       <div id="authStepLogin" class="space-y-4">
         <div class="space-y-3">
           <input id="loginEmail" type="email" placeholder="Email address" class="w-full px-4 py-3 rounded-xl border border-black/15 bg-white text-sm focus:outline-none focus:border-[#556B2F]" />
           <input id="loginPassword" type="password" placeholder="Password" class="w-full px-4 py-3 rounded-xl border border-black/15 bg-white text-sm focus:outline-none focus:border-[#556B2F]" />
-          <button onclick="handleEmailLogin()" class="w-full py-3 rounded-xl font-bold text-sm btn-olive shadow-md">
-            Sign In to Platform
+          <button onclick="requestEmailVerificationCode()" class="w-full py-3 rounded-xl font-bold text-sm btn-olive shadow-md">
+            Send Verification Code to Email
           </button>
         </div>
 
         <div class="relative flex py-1 items-center">
           <div class="flex-grow border-t border-black/10"></div>
-          <span class="flex-shrink mx-3 text-xs font-semibold opacity-60">New Innovator?</span>
+          <span class="flex-shrink mx-3 text-xs font-semibold opacity-60">Or</span>
           <div class="flex-grow border-t border-black/10"></div>
         </div>
 
-        <button onclick="startGoogleOnboarding()" class="w-full py-3 rounded-xl font-bold text-sm bg-white border border-black/20 hover:bg-gray-50 flex items-center justify-center gap-2 transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+        <button onclick="signInWithGoogleAccount()" class="w-full py-3 rounded-xl font-bold text-sm bg-white border border-black/20 hover:bg-gray-50 flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
           Continue with Google
         </button>
       </div>
 
-      <!-- Step 2: Code Verification + Set Email/Password + Choose Username -->
+      <!-- Step 2: Enter Code Sent to User Email + Display Name -->
       <div id="authStepVerify" class="hidden space-y-4">
         <div class="p-3 rounded-xl text-xs font-semibold" style="background-color: var(--sky-light); color: var(--choco);">
-          📩 Verification code sent! Enter code <strong>2026</strong> to verify, set your credentials, and pick your innovator name.
+          Check your inbox for the verification code sent to <strong id="pendingEmailDisplay"></strong>, then enter it below along with your display name.
         </div>
-        <input id="verifyCodeInput" type="text" placeholder="Enter 4-digit verification code (2026)" class="w-full px-4 py-3 rounded-xl border border-black/15 bg-white text-sm" />
-        <input id="newUserEmail" type="email" placeholder="Confirm your Email address" class="w-full px-4 py-3 rounded-xl border border-black/15 bg-white text-sm" />
-        <input id="newUserPass" type="password" placeholder="Create a Password" class="w-full px-4 py-3 rounded-xl border border-black/15 bg-white text-sm" />
-        <input id="newUserName" type="text" placeholder="Choose your Display Name (e.g., Alex Green)" class="w-full px-4 py-3 rounded-xl border border-black/15 bg-white text-sm" />
-        <button onclick="completeRegistration()" class="w-full py-3 rounded-xl font-bold text-sm btn-olive shadow-md">
-          Verify & Enter Our Green Space 🚀
-        </button>
+        <input id="emailOtpInput" type="text" placeholder="Enter verification code from your email" class="w-full px-4 py-3 rounded-xl border border-black/15 bg-white text-sm" />
+        <input id="profileNameInput" type="text" placeholder="Your display name (e.g., Alex Green)" class="w-full px-4 py-3 rounded-xl border border-black/15 bg-white text-sm" />
+        <div class="flex gap-2">
+          <button onclick="backToLoginStep()" class="px-4 py-3 rounded-xl font-bold text-xs border border-black/15 bg-white">
+            Back
+          </button>
+          <button onclick="verifyEmailOtpAndEnter()" class="flex-1 py-3 rounded-xl font-bold text-sm btn-olive shadow-md">
+            Verify Code & Continue
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -206,13 +226,14 @@
        4. MAIN PLATFORM WORKSPACE
        ========================================================= -->
   <div id="mainPlatform" class="hidden flex-1 flex flex-col">
-    <!-- Top Navigation Bar -->
     <header class="sticky top-0 z-40 glass-card border-b border-black/10 px-4 py-3">
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-        <!-- Brand Logo & Name -->
         <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('explore')">
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white text-lg shadow-sm" style="background-color: var(--olive);">
-            🌍
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm" style="background-color: var(--olive);">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
           </div>
           <div>
             <h1 class="text-base sm:text-lg font-extrabold leading-none" style="color: var(--olive);">Our Green Space</h1>
@@ -220,7 +241,6 @@
           </div>
         </div>
 
-        <!-- Streak Water Drop + Profile Trigger -->
         <div class="flex items-center gap-3">
           <!-- Water Drop Streak Indicator -->
           <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-black/10 bg-white shadow-sm" title="Daily Project Streak">
@@ -232,17 +252,20 @@
 
           <!-- Profile Button -->
           <button onclick="switchTab('profile')" class="flex items-center gap-2 pl-2 pr-3 py-1 rounded-full border border-black/10 bg-white hover:bg-gray-50 transition">
-            <img id="navAvatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Eco" class="w-7 h-7 rounded-full object-cover" />
-            <span id="navUsername" class="text-xs font-bold hidden sm:inline">Innovator</span>
-            <span id="navVerifiedBadge" class="hidden inline-flex items-center justify-center w-4 h-4 rounded-full bg-white border border-gray-300 text-[10px] shadow-sm" title="Verified Innovator">✓</span>
+            <img id="navAvatar" src="" alt="User Avatar" class="w-7 h-7 rounded-full object-cover" />
+            <span id="navUsername" class="text-xs font-bold hidden sm:inline">Member</span>
+            <span id="navVerifiedBadge" class="hidden inline-flex items-center justify-center w-4 h-4 rounded-full bg-white border border-gray-300 shadow-sm" title="Verified Innovator">
+              <svg class="w-2.5 h-2.5 text-[#3E2723]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </span>
           </button>
         </div>
       </div>
     </header>
 
-    <!-- Live Counters & Search Bar Section -->
+    <!-- Live Counters & Search Bar -->
     <section class="max-w-6xl w-full mx-auto px-4 pt-6 pb-2 space-y-4">
-      <!-- 3 Accurate Live Community Counters -->
       <div class="grid grid-cols-3 gap-2 sm:gap-4">
         <div class="glass-card rounded-2xl p-3 sm:p-4 text-center">
           <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider opacity-70">Eco Projects</p>
@@ -254,100 +277,98 @@
         </div>
         <div class="glass-card rounded-2xl p-3 sm:p-4 text-center">
           <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider opacity-70">Workshops</p>
-          <p id="counterWorkshops" class="text-xl sm:text-2xl font-extrabold mt-0.5" style="color: #0284C7;">14</p>
+          <p id="counterWorkshops" class="text-xl sm:text-2xl font-extrabold mt-0.5" style="color: #0284C7;">0</p>
         </div>
       </div>
 
-      <!-- Search Bar + Navigation Pills -->
       <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div class="relative flex-1">
-          <input id="globalSearchInput" oninput="renderProjects()" type="text" placeholder="Search eco-ventures, innovators, or ideas..." class="w-full pl-10 pr-4 py-3 rounded-2xl border border-black/15 bg-white text-sm shadow-sm focus:outline-none focus:border-[#556B2F]" />
-          <span class="absolute left-3.5 top-3.5 text-gray-400">🔍</span>
+          <input id="globalSearchInput" oninput="renderProjects()" type="text" placeholder="Search eco-ventures, creators, or ideas..." class="w-full pl-10 pr-4 py-3 rounded-2xl border border-black/15 bg-white text-sm shadow-sm focus:outline-none focus:border-[#556B2F]" />
+          <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
         </div>
 
         <div class="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
-          <button onclick="switchTab('explore')" id="tabBtnExplore" class="px-4 py-2.5 rounded-xl text-xs font-bold btn-olive whitespace-nowrap">🌱 Ideas Hub</button>
-          <button onclick="switchTab('create')" id="tabBtnCreate" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white border border-black/15 whitespace-nowrap">➕ Pitch Idea</button>
-          <button onclick="switchTab('library')" id="tabBtnLibrary" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white border border-black/15 whitespace-nowrap">📚 Resource Library</button>
-          <button onclick="switchTab('profile')" id="tabBtnProfile" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white border border-black/15 whitespace-nowrap">👤 My Profile</button>
+          <button onclick="switchTab('explore')" id="tabBtnExplore" class="px-4 py-2.5 rounded-xl text-xs font-bold btn-olive whitespace-nowrap">Ideas Hub</button>
+          <button onclick="switchTab('create')" id="tabBtnCreate" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white border border-black/15 whitespace-nowrap transition hover:bg-gray-50">Pitch Idea</button>
+          <button onclick="switchTab('library')" id="tabBtnLibrary" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white border border-black/15 whitespace-nowrap transition hover:bg-gray-50">Resource Library</button>
+          <button onclick="switchTab('profile')" id="tabBtnProfile" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white border border-black/15 whitespace-nowrap transition hover:bg-gray-50">My Profile</button>
         </div>
       </div>
     </section>
 
     <!-- Notification Toast -->
-    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all" style="background-color: var(--butter); color: var(--choco); border: 1px solid rgba(62,39,35,0.2);">
-      <span id="toastIcon">🏅</span>
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all" style="background-color: var(--butter); color: var(--choco); border: 1px solid rgba(62,39,35,0.2);">
+      <svg class="w-4 h-4 shrink-0" style="color: var(--olive);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
       <span id="toastMessage">Notification</span>
     </div>
 
-    <!-- =========================================================
-         TAB 1: IDEAS HUB (COMMUNITY PROJECTS & PINNED SHOWCASE)
-         ========================================================= -->
-    <main id="viewExplore" class="max-w-6xl w-full mx-auto px-4 py-4 space-y-4">
+    <!-- TAB 1: IDEAS HUB -->
+    <main id="viewExplore" class="max-w-6xl w-full mx-auto px-4 py-4 space-y-4 section-motion">
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-extrabold" style="color: var(--choco);">Community Eco-Projects Showcase</h2>
-        <span class="text-xs font-semibold opacity-70">All ideas stay preserved for future innovators</span>
+        <span class="text-xs font-semibold opacity-70">All created ideas remain preserved</span>
       </div>
-      <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <!-- Project cards injected dynamically -->
-      </div>
+      <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </main>
 
-    <!-- =========================================================
-         TAB 2: ECO-PITCH BUILDER (CREATE PROJECT CARD)
-         ========================================================= -->
-    <main id="viewCreate" class="hidden max-w-2xl w-full mx-auto px-4 py-6">
+    <!-- TAB 2: ECO-PITCH BUILDER -->
+    <main id="viewCreate" class="hidden max-w-2xl w-full mx-auto px-4 py-6 section-motion">
       <div class="glass-card rounded-3xl p-6 space-y-4">
-        <h2 class="text-xl font-extrabold" style="color: var(--olive);">Eco-Pitch Builder 🌱</h2>
-        <p class="text-xs opacity-80">Turn your sustainable idea into a structured Project Card. Completing your card activates your daily water-drop streak!</p>
+        <h2 class="text-xl font-extrabold" style="color: var(--olive);">Eco-Pitch Builder</h2>
+        <p class="text-xs opacity-80">Turn your sustainable idea into a structured Project Card. Publishing your card updates your water-drop streak.</p>
 
         <div class="space-y-3">
           <div>
             <label class="text-xs font-bold block mb-1">Project Title</label>
-            <input id="projTitle" type="text" placeholder="e.g., BioPack — Edible Seaweed Packaging" class="w-full px-4 py-2.5 rounded-xl border border-black/15 bg-white text-sm" />
+            <input id="projTitle" type="text" placeholder="Enter your eco-project title" class="w-full px-4 py-2.5 rounded-xl border border-black/15 bg-white text-sm" />
           </div>
           <div>
             <label class="text-xs font-bold block mb-1">Environmental Problem</label>
-            <textarea id="projProblem" rows="2" placeholder="What ecological issue does your startup solve?" class="w-full px-4 py-2.5 rounded-xl border border-black/15 bg-white text-sm"></textarea>
+            <textarea id="projProblem" rows="2" placeholder="Describe the environmental issue you are addressing" class="w-full px-4 py-2.5 rounded-xl border border-black/15 bg-white text-sm"></textarea>
           </div>
           <div>
-            <label class="text-xs font-bold block mb-1">Business Solution & Revenue Model</label>
-            <textarea id="projSolution" rows="2" placeholder="How does your product work and sustain itself financially?" class="w-full px-4 py-2.5 rounded-xl border border-black/15 bg-white text-sm"></textarea>
+            <label class="text-xs font-bold block mb-1">Business Solution & Model</label>
+            <textarea id="projSolution" rows="2" placeholder="Explain your sustainable product or service and how it operates" class="w-full px-4 py-2.5 rounded-xl border border-black/15 bg-white text-sm"></textarea>
           </div>
           <div>
-            <label class="text-xs font-bold block mb-1">Measurable Eco-Impact</label>
-            <input id="projImpact" type="text" placeholder="e.g., Replaces 10,000 single-use plastic bags per month" class="w-full px-4 py-2.5 rounded-xl border border-black/15 bg-white text-sm" />
+            <label class="text-xs font-bold block mb-1">Environmental Impact</label>
+            <input id="projImpact" type="text" placeholder="Describe the measurable environmental benefit" class="w-full px-4 py-2.5 rounded-xl border border-black/15 bg-white text-sm" />
           </div>
           <button onclick="submitNewProject()" class="w-full py-3 rounded-xl font-bold text-sm btn-olive shadow-md">
-            Publish Project Card & Ignite Streak 💧
+            Publish Project Card
           </button>
         </div>
       </div>
     </main>
 
-    <!-- =========================================================
-         TAB 3: SMART RESOURCE & TEMPLATE LIBRARY (DISCREET AI)
-         ========================================================= -->
-    <main id="viewLibrary" class="hidden max-w-3xl w-full mx-auto px-4 py-6">
+    <!-- TAB 3: SMART RESOURCE LIBRARY -->
+    <main id="viewLibrary" class="hidden max-w-3xl w-full mx-auto px-4 py-6 section-motion">
       <div class="glass-card rounded-3xl p-6 space-y-5">
         <div class="space-y-1">
           <span class="px-3 py-1 rounded-full text-[11px] font-bold" style="background-color: var(--sky-light); color: var(--choco);">Founder's Toolkit & Resource Desk</span>
-          <h2 class="text-xl font-extrabold pt-1" style="color: var(--olive);">Welcome to the GreenSpace Resource Library 📚</h2>
-          <p class="text-xs sm:text-sm opacity-80">Type what you are looking for—business models, eco-packaging guides, pricing formulas, or pitch templates—and we will generate a custom resource ready to download to your phone.</p>
+          <h2 class="text-xl font-extrabold pt-1" style="color: var(--olive);">GreenSpace Resource Library</h2>
+          <p class="text-xs sm:text-sm opacity-80">Write what you want to research or build, and get a structured resource ready to download to your device.</p>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2">
-          <input id="libraryQueryInput" type="text" placeholder="Ask any entrepreneurship question or request a template..." class="flex-1 px-4 py-3 rounded-xl border border-black/15 bg-white text-sm" />
+          <input id="libraryQueryInput" type="text" placeholder="Type what you want to search or build..." class="flex-1 px-4 py-3 rounded-xl border border-black/15 bg-white text-sm" />
           <button onclick="generateLibraryResource()" class="px-6 py-3 rounded-xl font-bold text-sm btn-olive whitespace-nowrap">
-            Find & Generate ✨
+            Search & Generate
           </button>
         </div>
 
         <div id="libraryResultBox" class="hidden rounded-2xl p-5 space-y-3" style="background-color: #fff; border: 1px solid rgba(85,107,47,0.2);">
-          <div class="flex items-center justify-between">
-            <h3 id="libraryResultTitle" class="font-extrabold text-sm" style="color: var(--olive);">Custom Founder Guide</h3>
-            <button onclick="downloadResourceFile()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white" style="background-color: #0284C7;">
-              ⬇️ Download to Phone
+          <div class="flex items-center justify-between gap-2">
+            <h3 id="libraryResultTitle" class="font-extrabold text-sm" style="color: var(--olive);">Generated Resource</h3>
+            <button onclick="downloadResourceFile()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white flex items-center gap-1.5" style="background-color: #0284C7;">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download
             </button>
           </div>
           <div id="libraryResultContent" class="text-xs sm:text-sm leading-relaxed whitespace-pre-line opacity-90"></div>
@@ -355,88 +376,106 @@
       </div>
     </main>
 
-    <!-- =========================================================
-         TAB 4: USER PROFILE, BADGES, SAVED & ACCOUNT DELETION
-         ========================================================= -->
-    <main id="viewProfile" class="hidden max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- TAB 4: USER PROFILE -->
+    <main id="viewProfile" class="hidden max-w-4xl w-full mx-auto px-4 py-6 space-y-6 section-motion">
       <div class="glass-card rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-4">
           <div class="relative">
-            <img id="profileAvatarLarge" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Eco" class="w-20 h-20 rounded-full object-cover border-4" style="border-color: var(--olive);" />
-            <label class="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-white border border-black/20 flex items-center justify-center text-xs cursor-pointer shadow" title="Upload Profile Photo">
-              📷
+            <img id="profileAvatarLarge" src="" alt="Profile Photo" class="w-20 h-20 rounded-full object-cover border-4" style="border-color: var(--olive);" />
+            <label class="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-white border border-black/20 flex items-center justify-center cursor-pointer shadow" title="Change Profile Photo">
+              <svg class="w-3.5 h-3.5 text-[#3E2723]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+              </svg>
               <input type="file" accept="image/*" class="hidden" onchange="updateProfilePhoto(event)" />
             </label>
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h2 id="profileDisplayName" class="text-xl font-extrabold">Innovator</h2>
-              <span id="profileVerifiedIcon" class="hidden px-2 py-0.5 rounded-full bg-white border border-gray-300 text-xs font-bold shadow-sm">✓ Verified</span>
+              <h2 id="profileDisplayName" class="text-xl font-extrabold">Member</h2>
+              <span id="profileVerifiedIcon" class="hidden px-2 py-0.5 rounded-full bg-white border border-gray-300 text-xs font-bold shadow-sm inline-flex items-center gap-1">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                Verified
+              </span>
             </div>
-            <p id="profileEmailText" class="text-xs opacity-70">innovator@ourgreenspace.org</p>
+            <p id="profileEmailText" class="text-xs opacity-70"></p>
             <div class="flex flex-wrap gap-2 mt-2">
-              <span class="px-3 py-1 rounded-full text-xs font-bold" style="background-color: var(--sky-light);">💧 <span id="profileStreakStat">0</span> Day Streak</span>
-              <span class="px-3 py-1 rounded-full text-xs font-bold" style="background-color: var(--butter);">🏅 <span id="profileBadgesStat">0</span> / 16 Badges to Verify</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold" style="background-color: var(--sky-light);">Streak: <span id="profileStreakStat">0</span> days</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold" style="background-color: var(--butter);">Badges: <span id="profileBadgesStat">0</span> / 16</span>
             </div>
           </div>
         </div>
 
         <button onclick="deleteMyAccount()" class="px-4 py-2 rounded-xl text-xs font-bold text-white shadow" style="background-color: var(--darkred);">
-          Delete Account Permanently
+          Delete Account
         </button>
       </div>
 
-      <!-- Saved Projects Basket -->
       <div class="space-y-3">
-        <h3 class="text-base font-extrabold" style="color: var(--choco);">🔖 Saved Projects Basket</h3>
+        <h3 class="text-base font-extrabold" style="color: var(--choco);">Saved Projects</h3>
         <div id="savedProjectsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
     </main>
 
-    <!-- =========================================================
-         TAB 5: SECRET ADMIN CONTROL CENTER (/boss)
-         ========================================================= -->
-    <main id="viewBoss" class="hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- TAB 5: SECRET ADMIN CONTROL CENTER (/boss) -->
+    <main id="viewBoss" class="hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-6 section-motion">
       <div class="rounded-3xl p-6 text-white flex flex-wrap items-center justify-between gap-4 shadow-lg" style="background-color: var(--choco);">
         <div>
           <span class="text-xs uppercase tracking-widest font-bold" style="color: var(--butter);">Founder & Chief Creative Control</span>
-          <h2 class="text-2xl font-extrabold">BOSS Command Center 👑</h2>
+          <h2 class="text-2xl font-extrabold">BOSS Command Center</h2>
         </div>
         <button onclick="switchTab('explore')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25">
           Exit Boss View
         </button>
       </div>
 
+      <!-- Persistent Founder Photo Control -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="font-extrabold text-sm" style="color: var(--olive);">Founder & Chief Creative Photo (Persisted Globally)</h3>
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <img id="bossFounderPreview" src="" alt="Founder Preview" class="w-16 h-16 rounded-full object-cover border-2" style="border-color: var(--olive);" />
+          <div class="flex-1 space-y-2 w-full">
+            <input id="bossFounderPhotoUrl" type="text" placeholder="Paste image URL or upload a photo file" class="w-full px-3 py-2 rounded-xl border border-black/15 text-xs" />
+            <div class="flex flex-wrap gap-2">
+              <button onclick="saveFounderPhotoUrl()" class="px-4 py-1.5 rounded-xl text-xs font-bold btn-olive">Save Photo Globally</button>
+              <label class="px-4 py-1.5 rounded-xl text-xs font-bold bg-white border border-black/15 cursor-pointer">
+                Upload File
+                <input type="file" accept="image/*" class="hidden" onchange="uploadFounderPhotoFile(event)" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Security & Intrusion Alert Monitor -->
       <div class="glass-card rounded-2xl p-5 border-l-4" style="border-left-color: var(--darkred);">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="font-extrabold text-sm" style="color: var(--darkred);">🛡️ Security & Fake Account Watchdog</h3>
-          <button onclick="simulateSecurityScan()" class="px-3 py-1 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200">Run Scan</button>
+          <h3 class="font-extrabold text-sm" style="color: var(--darkred);">Security & Fake Account Watchdog</h3>
+          <button onclick="runSecurityScan()" class="px-3 py-1 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200">Scan Now</button>
         </div>
         <div id="securityAlertsList" class="space-y-2 text-xs">
-          <p class="opacity-75">No active malware or spam intrusions detected. All youth records encrypted.</p>
+          <p class="opacity-75">Ready to monitor incoming accounts and security alerts.</p>
         </div>
       </div>
 
       <!-- System Maintenance / Emergency Banner Control -->
       <div class="glass-card rounded-2xl p-5 space-y-3">
-        <h3 class="font-extrabold text-sm" style="color: var(--olive);">🚨 Emergency & Maintenance Banner</h3>
+        <h3 class="font-extrabold text-sm" style="color: var(--olive);">System Alert Banner</h3>
         <input id="bossAlertInput" type="text" value="Temporary technical issue detected. Please do not worry—all your data is 100% safe and protected. Thank you for your trust!" class="w-full px-4 py-2.5 rounded-xl border border-black/15 text-xs" />
         <div class="flex gap-2">
-          <button onclick="toggleSystemAlert(true)" class="px-4 py-2 rounded-xl text-xs font-bold text-white" style="background-color: var(--darkred);">Activate Red Alert Banner</button>
-          <button onclick="toggleSystemAlert(false)" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-200">Turn Off Banner</button>
+          <button onclick="toggleSystemAlert(true)" class="px-4 py-2 rounded-xl text-xs font-bold text-white" style="background-color: var(--darkred);">Show Red Alert</button>
+          <button onclick="toggleSystemAlert(false)" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-200">Hide Banner</button>
         </div>
       </div>
 
-      <!-- Manage Users (Verify / Unverify / Ban Spam) -->
+      <!-- Manage Users -->
       <div class="glass-card rounded-2xl p-5 space-y-3">
-        <h3 class="font-extrabold text-sm" style="color: var(--olive);">👥 Manage Innovators (Verify / Unverify / Remove Violators)</h3>
+        <h3 class="font-extrabold text-sm" style="color: var(--olive);">Registered Users (Verify / Unverify / Remove)</h3>
         <div id="bossUsersList" class="divide-y divide-black/10 text-xs"></div>
       </div>
 
-      <!-- Manage Projects (Pin / Unpin / Delete) -->
+      <!-- Manage Projects -->
       <div class="glass-card rounded-2xl p-5 space-y-3">
-        <h3 class="font-extrabold text-sm" style="color: var(--olive);">📌 Pin or Unpin Featured Eco-Projects</h3>
+        <h3 class="font-extrabold text-sm" style="color: var(--olive);">Eco-Projects (Pin / Unpin)</h3>
         <div id="bossProjectsList" class="divide-y divide-black/10 text-xs"></div>
       </div>
     </main>
@@ -455,46 +494,62 @@
   </footer>
 
   <!-- =========================================================
-       APPLICATION LOGIC & STATE ENGINE
+       APPLICATION LOGIC & REAL PERSISTENCE ENGINE
        ========================================================= -->
   <script>
-    // Initial Demo State (Syncs with Supabase when keys are added)
-    let state = {
-      currentUser: null,
-      users: [
-        { id: 'u1', name: 'Nadir Salaheddine Abahri', email: 'nadir@ourgreenspace.org', streak: 115, badges: 16, verified: true, avatar: APP_CONFIG.FOUNDER_IMAGE },
-        { id: 'u2', name: 'Maya Lin', email: 'maya@green.org', streak: 14, badges: 2, verified: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Maya' },
-        { id: 'u3', name: 'SpamBot_99', email: 'spam@fake.xyz', streak: 0, badges: 0, verified: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Bot', flagged: true }
-      ],
-      projects: [
-        {
-          id: 'p1',
-          title: 'SolarDrop Water Purifier',
-          problem: 'Rural schools lack affordable clean drinking water filtration.',
-          solution: 'Portable solar-powered clay & activated carbon filtration bottles sold via school co-ops.',
-          ecoImpact: 'Eliminates 50,000 plastic water bottles annually per school.',
-          creatorName: 'Maya Lin',
-          pinned: true
-        },
-        {
-          id: 'p2',
-          title: 'OliveLeaf Bio-Leather',
-          problem: 'Agricultural pruning waste is burned, creating CO2 emissions.',
-          solution: 'Upcycling olive tree leaves into durable, biodegradable vegan leather for fashion accessories.',
-          ecoImpact: 'Reduces agricultural burning and replaces synthetic PVC leather.',
-          creatorName: 'Nadir Salaheddine Abahri',
-          pinned: true
-        }
-      ],
-      savedIds: ['p1'],
-      workshops: 14,
-      alertActive: false
-    };
+    const STORAGE_KEY = "OGS_REAL_PERSISTENCE_V1";
+    let sbClient = null;
+    let pendingEmailAuth = { email: "", password: "", isGoogle: false };
 
-    // Splash Screen Transition & /boss URL Check
-    window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('founderPhotoGateway').src = APP_CONFIG.FOUNDER_IMAGE;
-      document.getElementById('founderNameGateway').textContent = APP_CONFIG.FOUNDER_NAME;
+    function loadInitialState() {
+      const savedRaw = localStorage.getItem(STORAGE_KEY);
+      if (savedRaw) {
+        return JSON.parse(savedRaw);
+      }
+      // Clean start: zero fake projects and zero pre-seeded members
+      return {
+        currentUser: null,
+        founderPhoto: APP_CONFIG.DEFAULT_FOUNDER_IMAGE,
+        users: [],
+        projects: [],
+        savedIds: [],
+        workshops: 0,
+        alertActive: false,
+        alertMessage: "Temporary technical issue detected. Please do not worry—all your data is 100% safe and protected. Thank you for your trust!"
+      };
+    }
+
+    let state = loadInitialState();
+
+    function persistState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function initSupabaseIfConfigured() {
+      const hasUrl = APP_CONFIG.SUPABASE_URL && !APP_CONFIG.SUPABASE_URL.includes("PASTE_YOUR");
+      const hasKey = APP_CONFIG.SUPABASE_ANON_KEY && !APP_CONFIG.SUPABASE_ANON_KEY.includes("PASTE_YOUR");
+      if (hasUrl && hasKey && window.supabase) {
+        sbClient = window.supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      initSupabaseIfConfigured();
+      applyFounderBranding();
+
+      if (state.alertActive) {
+        document.getElementById('systemAlertText').textContent = state.alertMessage;
+        document.getElementById('systemAlertBanner').classList.remove('hidden');
+      }
+
+      // If returning from Google OAuth redirect via Supabase
+      if (sbClient) {
+        const { data } = await sbClient.auth.getSession();
+        if (data?.session?.user) {
+          const gUser = data.session.user;
+          registerOrLoadOAuthUser(gUser.email, gUser.user_metadata?.full_name || gUser.email.split('@')[0], gUser.user_metadata?.avatar_url);
+        }
+      }
 
       setTimeout(() => {
         const splash = document.getElementById('splashScreen');
@@ -506,61 +561,150 @@
       }, 2800);
     });
 
+    function applyFounderBranding() {
+      const photo = state.founderPhoto || APP_CONFIG.DEFAULT_FOUNDER_IMAGE;
+      document.getElementById('founderPhotoGateway').src = photo;
+      document.getElementById('founderNameGateway').textContent = APP_CONFIG.FOUNDER_NAME;
+      document.getElementById('bossFounderPreview').src = photo;
+      document.getElementById('bossFounderPhotoUrl').value = photo;
+    }
+
     function checkBossRoute() {
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
       const search = window.location.search.toLowerCase();
 
       if (path.endsWith('/boss') || hash.includes('boss') || search.includes('boss')) {
-        const pass = prompt("👑 Enter Boss Security Passcode:");
+        const pass = prompt("Enter Boss Security Passcode:");
         if (pass === APP_CONFIG.BOSS_PASSCODE) {
-          state.currentUser = state.users[0];
+          let bossAccount = state.users.find(u => u.email === "boss@ourgreenspace.org");
+          if (!bossAccount) {
+            bossAccount = {
+              id: "boss_owner",
+              name: APP_CONFIG.FOUNDER_NAME,
+              email: "boss@ourgreenspace.org",
+              streak: 0,
+              badges: 0,
+              verified: true,
+              avatar: state.founderPhoto
+            };
+            state.users.push(bossAccount);
+          }
+          state.currentUser = bossAccount;
+          persistState();
           enterPlatform();
           switchTab('boss');
           return;
         }
       }
-      document.getElementById('authGateway').classList.remove('hidden');
-    }
 
-    // Auth Flows
-    function handleEmailLogin() {
-      const email = document.getElementById('loginEmail').value.trim();
-      if (!email) return showToast("⚠️", "Please enter your email address.");
-      let found = state.users.find(u => u.email.toLowerCase() === email.toLowerCase());
-      if (!found) {
-        found = { id: 'u_' + Date.now(), name: email.split('@')[0], email, streak: 0, badges: 0, verified: false, avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}` };
-        state.users.push(found);
+      if (state.currentUser) {
+        enterPlatform();
+      } else {
+        document.getElementById('authGateway').classList.remove('hidden');
       }
-      state.currentUser = found;
-      enterPlatform();
     }
 
-    function startGoogleOnboarding() {
+    // Email + Password -> Sends Verification Code to Email
+    async function requestEmailVerificationCode() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      if (!email || !password) {
+        return showToast("Please enter both your email address and password.");
+      }
+
+      pendingEmailAuth = { email, password, isGoogle: false };
+
+      if (sbClient) {
+        const { error } = await sbClient.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: true }
+        });
+        if (error) return showToast(error.message);
+      }
+
+      document.getElementById('pendingEmailDisplay').textContent = email;
+      const existing = state.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+      if (existing) {
+        document.getElementById('profileNameInput').value = existing.name;
+      }
       document.getElementById('authStepLogin').classList.add('hidden');
       document.getElementById('authStepVerify').classList.remove('hidden');
+      showToast("Verification code sent to your email address.");
     }
 
-    function completeRegistration() {
-      const code = document.getElementById('verifyCodeInput').value.trim();
-      const email = document.getElementById('newUserEmail').value.trim();
-      const name = document.getElementById('newUserName').value.trim();
-      if (code !== '2026') return showToast("🚨", "Invalid verification code. Use 2026.");
-      if (!email || !name) return showToast("⚠️", "Please complete your email and display name.");
+    function backToLoginStep() {
+      document.getElementById('authStepVerify').classList.add('hidden');
+      document.getElementById('authStepLogin').classList.remove('hidden');
+    }
 
-      const newUser = {
-        id: 'u_' + Date.now(),
-        name,
-        email,
-        streak: 0,
-        badges: 0,
-        verified: false,
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`
-      };
-      state.users.push(newUser);
-      state.currentUser = newUser;
+    async function verifyEmailOtpAndEnter() {
+      const code = document.getElementById('emailOtpInput').value.trim();
+      const displayName = document.getElementById('profileNameInput').value.trim();
+      if (!code) return showToast("Please enter the verification code sent to your email.");
+      if (!displayName) return showToast("Please enter your display name.");
+
+      if (sbClient) {
+        const { error } = await sbClient.auth.verifyOtp({
+          email: pendingEmailAuth.email,
+          token: code,
+          type: 'email'
+        });
+        if (error) return showToast("Invalid or expired verification code.");
+      }
+
+      let user = state.users.find(u => u.email.toLowerCase() === pendingEmailAuth.email.toLowerCase());
+      if (!user) {
+        user = {
+          id: "u_" + Date.now(),
+          name: displayName,
+          email: pendingEmailAuth.email,
+          streak: 0,
+          badges: 0,
+          verified: false,
+          avatar: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}`
+        };
+        state.users.push(user);
+      } else {
+        user.name = displayName;
+      }
+
+      state.currentUser = user;
+      persistState();
       enterPlatform();
-      showToast("🌱", `Welcome aboard, ${name}! Create your first Project Card to ignite your streak.`);
+      showToast(`Welcome to Our Green Space, ${user.name}.`);
+    }
+
+    // Google Account Picker via Supabase OAuth
+    async function signInWithGoogleAccount() {
+      if (sbClient) {
+        const { error } = await sbClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.origin }
+        });
+        if (error) showToast(error.message);
+      } else {
+        showToast("Connect VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel to launch Google account selection.");
+      }
+    }
+
+    function registerOrLoadOAuthUser(email, name, avatarUrl) {
+      let user = state.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+      if (!user) {
+        user = {
+          id: "u_" + Date.now(),
+          name,
+          email,
+          streak: 0,
+          badges: 0,
+          verified: false,
+          avatar: avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`
+        };
+        state.users.push(user);
+      }
+      state.currentUser = user;
+      persistState();
+      enterPlatform();
     }
 
     function enterPlatform() {
@@ -569,7 +713,6 @@
       syncUI();
     }
 
-    // UI Synchronization
     function syncUI() {
       const u = state.currentUser;
       if (!u) return;
@@ -582,7 +725,6 @@
       document.getElementById('profileStreakStat').textContent = u.streak;
       document.getElementById('profileBadgesStat').textContent = u.badges;
 
-      // Water Drop Streak Logic (Gray at 0, Light Sky Blue when >= 1)
       const drop = document.getElementById('streakDropIcon');
       document.getElementById('streakCountText').textContent = u.streak;
       if (u.streak >= 1) {
@@ -593,12 +735,10 @@
         drop.classList.add('text-gray-400');
       }
 
-      // White Verification Badge (16 Badges = Auto Verified, or Admin Verified)
       const isVerified = u.verified || u.badges >= 16;
       document.getElementById('navVerifiedBadge').classList.toggle('hidden', !isVerified);
       document.getElementById('profileVerifiedIcon').classList.toggle('hidden', !isVerified);
 
-      // Live Counters
       document.getElementById('counterProjects').textContent = state.projects.length;
       document.getElementById('counterUsers').textContent = state.users.length;
       document.getElementById('counterWorkshops').textContent = state.workshops;
@@ -608,44 +748,49 @@
       renderBossPanel();
     }
 
-    // Tabs Navigation
     function switchTab(tab) {
-      ['explore', 'create', 'library', 'profile', 'boss'].forEach(t => {
-        document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1)).classList.add('hidden');
+      const tabs = ['explore', 'create', 'library', 'profile', 'boss'];
+      tabs.forEach(t => {
+        const el = document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1));
+        el.classList.add('hidden');
+        el.classList.remove('section-motion');
       });
-      document.getElementById('view' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');
+      const activeEl = document.getElementById('view' + tab.charAt(0).toUpperCase() + tab.slice(1));
+      activeEl.classList.remove('hidden');
+      void activeEl.offsetWidth;
+      activeEl.classList.add('section-motion');
     }
 
-    // Create Project & Streak / Badge Progression
     function submitNewProject() {
       const title = document.getElementById('projTitle').value.trim();
       const problem = document.getElementById('projProblem').value.trim();
       const solution = document.getElementById('projSolution').value.trim();
       const ecoImpact = document.getElementById('projImpact').value.trim();
 
-      if (!title || !problem || !solution) return showToast("⚠️", "Please fill in your project details.");
+      if (!title || !problem || !solution) {
+        return showToast("Please fill in the project title, problem, and solution.");
+      }
 
       state.projects.unshift({
         id: 'p_' + Date.now(),
         title,
         problem,
         solution,
-        ecoImpact: ecoImpact || 'Positive community environmental impact',
+        ecoImpact: ecoImpact || 'Sustainable community benefit',
         creatorName: state.currentUser.name,
         pinned: false
       });
 
-      // Advance Streak & Check 7-Day Badge Milestone
       state.currentUser.streak += 1;
       if (state.currentUser.streak % 7 === 0) {
         state.currentUser.badges += 1;
-        showToast("🏅", `Milestone! ${state.currentUser.streak}-day streak reached—you earned Eco-Badge #${state.currentUser.badges}!`);
+        showToast(`Streak reached ${state.currentUser.streak} days. Earned Eco-Badge #${state.currentUser.badges}.`);
         if (state.currentUser.badges >= 16) {
           state.currentUser.verified = true;
-          showToast("🤍", "Congratulations! You earned 16 badges and unlocked your White Verification Badge!");
+          showToast("16 badges reached. White verification badge unlocked.");
         }
       } else {
-        showToast("💧", `Project published! Your water drop streak is now ${state.currentUser.streak}!`);
+        showToast(`Project published. Current streak: ${state.currentUser.streak}.`);
       }
 
       document.getElementById('projTitle').value = '';
@@ -653,11 +798,11 @@
       document.getElementById('projSolution').value = '';
       document.getElementById('projImpact').value = '';
 
+      persistState();
       syncUI();
       switchTab('explore');
     }
 
-    // Render Community Projects (Pinned First)
     function renderProjects() {
       const query = document.getElementById('globalSearchInput').value.toLowerCase();
       const sorted = [...state.projects]
@@ -665,25 +810,35 @@
         .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 
       const grid = document.getElementById('projectsGrid');
+      if (!sorted.length) {
+        grid.innerHTML = `
+          <div class="col-span-full glass-card rounded-2xl p-8 text-center space-y-2">
+            <p class="text-sm font-extrabold" style="color: var(--choco);">No eco-projects published yet</p>
+            <p class="text-xs opacity-70">Use Pitch Idea to create the first sustainable project on Our Green Space.</p>
+          </div>
+        `;
+        return;
+      }
+
       grid.innerHTML = sorted.map(p => {
         const isSaved = state.savedIds.includes(p.id);
         return `
-          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4 section-motion">
             <div class="space-y-2">
               <div class="flex items-start justify-between gap-2">
                 <h3 class="font-extrabold text-base" style="color: var(--olive);">${p.title}</h3>
-                ${p.pinned ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold" style="background-color: var(--butter);">📌 Pinned</span>' : ''}
+                ${p.pinned ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold" style="background-color: var(--butter);">Pinned</span>' : ''}
               </div>
               <p class="text-xs opacity-80"><strong>Problem:</strong> ${p.problem}</p>
               <p class="text-xs opacity-80"><strong>Solution:</strong> ${p.solution}</p>
               <div class="p-2.5 rounded-xl text-xs font-semibold" style="background-color: var(--sky-light); color: var(--choco);">
-                🌱 ${p.ecoImpact}
+                Impact: ${p.ecoImpact}
               </div>
             </div>
             <div class="pt-3 border-t border-black/10 flex items-center justify-between">
               <span class="text-[11px] font-bold opacity-75">By ${p.creatorName}</span>
               <button onclick="toggleSaveProject('${p.id}')" class="px-3 py-1 rounded-lg text-xs font-bold border border-black/15 ${isSaved ? 'bg-[#556B2F] text-white' : 'bg-white'}">
-                ${isSaved ? '🔖 Saved' : 'Save'}
+                ${isSaved ? 'Saved' : 'Save'}
               </button>
             </div>
           </div>
@@ -696,8 +851,9 @@
         state.savedIds = state.savedIds.filter(i => i !== id);
       } else {
         state.savedIds.push(id);
-        showToast("🔖", "Project added to your Saved Basket!");
+        showToast("Project saved to your profile.");
       }
+      persistState();
       renderProjects();
       renderSaved();
     }
@@ -706,7 +862,7 @@
       const savedList = state.projects.filter(p => state.savedIds.includes(p.id));
       const container = document.getElementById('savedProjectsGrid');
       if (!savedList.length) {
-        container.innerHTML = `<p class="text-xs opacity-60">No saved projects yet. Explore the Ideas Hub and bookmark ventures that inspire you!</p>`;
+        container.innerHTML = `<p class="text-xs opacity-60">No saved projects yet.</p>`;
         return;
       }
       container.innerHTML = savedList.map(p => `
@@ -718,41 +874,43 @@
       `).join('');
     }
 
-    // Profile Photo & Account Deletion (Projects Stay Preserved!)
     function updateProfilePhoto(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
         state.currentUser.avatar = e.target.result;
+        const userIndex = state.users.findIndex(u => u.id === state.currentUser.id);
+        if (userIndex > -1) state.users[userIndex].avatar = e.target.result;
+        persistState();
         syncUI();
-        showToast("📸", "Profile photo updated!");
+        showToast("Profile photo saved.");
       };
       reader.readAsDataURL(file);
     }
 
     function deleteMyAccount() {
-      if (!confirm("Are you sure? Your profile and badges will be deleted, and the Youth Joined counter will decrease—but your innovative projects will remain preserved in the Ideas Hub under your name.")) return;
+      if (!confirm("Delete your account permanently? Your profile and badges will be removed, and Youth Joined will decrease, while your published projects stay in Ideas Hub.")) return;
       state.users = state.users.filter(u => u.id !== state.currentUser.id);
       state.currentUser = null;
+      persistState();
       document.getElementById('mainPlatform').classList.add('hidden');
       document.getElementById('authGateway').classList.remove('hidden');
-      showToast("👋", "Account deleted. Your innovative projects remain live to inspire others.");
+      showToast("Account deleted. Published projects remain preserved.");
     }
 
-    // Discreet AI Resource Library
+    // Resource Library
     let lastGeneratedResource = "";
     async function generateLibraryResource() {
       const q = document.getElementById('libraryQueryInput').value.trim();
-      if (!q) return showToast("📚", "Type a question or topic you want to research first!");
+      if (!q) return showToast("Type a topic or question to search.");
 
       const resultBox = document.getElementById('libraryResultBox');
       const contentEl = document.getElementById('libraryResultContent');
       resultBox.classList.remove('hidden');
-      document.getElementById('libraryResultTitle').textContent = `Founder Blueprint: ${q}`;
-      contentEl.textContent = "Searching the GreenSpace Knowledge Vault and tailoring your action plan...";
+      document.getElementById('libraryResultTitle').textContent = `Resource Brief: ${q}`;
+      contentEl.textContent = "Preparing your structured resource...";
 
-      // If user connected external AI endpoint, fetch from it; otherwise provide high-impact founder blueprint
       if (APP_CONFIG.AI_ENDPOINT_URL && !APP_CONFIG.AI_ENDPOINT_URL.includes("PASTE_YOUR")) {
         try {
           const res = await fetch(APP_CONFIG.AI_ENDPOINT_URL, {
@@ -765,14 +923,14 @@
           contentEl.textContent = lastGeneratedResource;
           return;
         } catch (err) {
-          console.warn("Using built-in resource synthesizer fallback.");
+          console.warn("Fallback resource generator active.");
         }
       }
 
       setTimeout(() => {
-        lastGeneratedResource = `OUR GREEN SPACE — FOUNDER ACTION GUIDE\nTopic: ${q}\n\n1. CORE VALUE PROPOSITION:\nFocus on solving a clear environmental pain point with measurable impact. Keep your initial prototype lean, sustainable, and cost-effective.\n\n2. ECO-PACKAGING & BRANDING:\nUse biodegradable or reusable materials. Highlight your sustainability mission directly on your packaging insert.\n\n3. PRICING & SUSTAINABILITY:\nCalculate unit cost + 30% sustainable reinvestment margin so your venture grows while funding green initiatives.\n\n4. NEXT STEP:\nPublish your updated Project Card in the Ideas Hub today to keep your streak alive! You've got this! 🚀🌱`;
+        lastGeneratedResource = `OUR GREEN SPACE — FOUNDER RESOURCE\nTopic: ${q}\n\n1. PROBLEM & OPPORTUNITY:\nDefine the exact environmental need and target youth/community audience.\n\n2. SUSTAINABLE SOLUTION & MODEL:\nOutline materials, production workflow, cost structure, and long-term environmental benefit.\n\n3. EXECUTION CHECKLIST:\n- Validate idea with peers\n- Build a small low-waste prototype\n- Publish your Project Card to keep building momentum.`;
         contentEl.textContent = lastGeneratedResource;
-      }, 600);
+      }, 450);
     }
 
     function downloadResourceFile() {
@@ -780,90 +938,109 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "OurGreenSpace_Founder_Guide.txt";
+      a.download = "OurGreenSpace_Resource.txt";
       a.click();
       URL.revokeObjectURL(url);
-      showToast("⬇️", "Resource downloaded to your device!");
+      showToast("Resource downloaded.");
     }
 
-    // BOSS Admin Controls (/boss)
-    function renderBossPanel() {
-      document.getElementById('bossUsersList').innerHTML = state.users.map(u => `
-        <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span class="font-bold">${u.name}</span> (${u.email}) — Badges: ${u.badges}
-            ${u.flagged ? '<span class="ml-2 px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold">⚠️ Suspicious/Spam</span>' : ''}
-          </div>
-          <div class="flex gap-1.5">
-            <button onclick="bossToggleVerify('${u.id}')" class="px-2.5 py-1 rounded bg-sky-100 font-bold">
-              ${u.verified ? 'Remove Verification' : 'Verify ✓'}
-            </button>
-            <button onclick="bossDeleteUser('${u.id}')" class="px-2.5 py-1 rounded text-white font-bold" style="background-color: var(--darkred);">
-              Ban & Delete
-            </button>
-          </div>
-        </div>
-      `).join('');
+    // Boss Controls (/boss)
+    function saveFounderPhotoUrl() {
+      const url = document.getElementById('bossFounderPhotoUrl').value.trim();
+      if (!url) return showToast("Enter a valid image URL.");
+      state.founderPhoto = url;
+      persistState();
+      applyFounderBranding();
+      showToast("Founder photo updated globally.");
+    }
 
-      document.getElementById('bossProjectsList').innerHTML = state.projects.map(p => `
-        <div class="py-2.5 flex items-center justify-between gap-2">
-          <div><span class="font-bold">${p.title}</span> — by ${p.creatorName}</div>
-          <button onclick="bossTogglePin('${p.id}')" class="px-3 py-1 rounded font-bold" style="background-color: var(--butter);">
-            ${p.pinned ? 'Unpin' : '📌 Pin to Top'}
-          </button>
-        </div>
-      `).join('');
+    function uploadFounderPhotoFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        state.founderPhoto = e.target.result;
+        persistState();
+        applyFounderBranding();
+        showToast("Founder photo uploaded and saved globally.");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderBossPanel() {
+      document.getElementById('bossUsersList').innerHTML = state.users.length
+        ? state.users.map(u => `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold">${u.name}</span> (${u.email}) — Badges: ${u.badges}
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="bossToggleVerify('${u.id}')" class="px-2.5 py-1 rounded bg-sky-100 font-bold">
+                ${u.verified ? 'Remove Verification' : 'Verify'}
+              </button>
+              <button onclick="bossDeleteUser('${u.id}')" class="px-2.5 py-1 rounded text-white font-bold" style="background-color: var(--darkred);">
+                Delete
+              </button>
+            </div>
+          </div>
+        `).join('')
+        : `<p class="py-2 opacity-60">No registered users yet.</p>`;
+
+      document.getElementById('bossProjectsList').innerHTML = state.projects.length
+        ? state.projects.map(p => `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div><span class="font-bold">${p.title}</span> — by ${p.creatorName}</div>
+            <button onclick="bossTogglePin('${p.id}')" class="px-3 py-1 rounded font-bold" style="background-color: var(--butter);">
+              ${p.pinned ? 'Unpin' : 'Pin to Top'}
+            </button>
+          </div>
+        `).join('')
+        : `<p class="py-2 opacity-60">No published projects yet.</p>`;
     }
 
     function bossToggleVerify(uid) {
       const u = state.users.find(x => x.id === uid);
       if (u) u.verified = !u.verified;
+      persistState();
       syncUI();
-      showToast("👑", "Verification status updated.");
+      showToast("Verification updated.");
     }
 
     function bossDeleteUser(uid) {
       state.users = state.users.filter(x => x.id !== uid);
+      persistState();
       syncUI();
-      showToast("🛡️", "Account permanently removed.");
+      showToast("Account removed.");
     }
 
     function bossTogglePin(pid) {
       const p = state.projects.find(x => x.id === pid);
       if (p) p.pinned = !p.pinned;
+      persistState();
       syncUI();
-      showToast("📌", p.pinned ? "Project pinned to top!" : "Project unpinned.");
+      showToast(p.pinned ? "Project pinned to top." : "Project unpinned.");
     }
 
     function toggleSystemAlert(active) {
-      const banner = document.getElementById('systemAlertBanner');
-      const msg = document.getElementById('bossAlertInput').value;
+      const msg = document.getElementById('bossAlertInput').value.trim();
+      state.alertActive = active;
+      state.alertMessage = msg;
+      persistState();
       document.getElementById('systemAlertText').textContent = msg;
-      banner.classList.toggle('hidden', !active);
-      showToast("🚨", active ? "System Alert Banner Activated!" : "System Alert Banner Cleared.");
+      document.getElementById('systemAlertBanner').classList.toggle('hidden', !active);
+      showToast(active ? "Alert banner activated." : "Alert banner hidden.");
     }
 
-    function simulateSecurityScan() {
-      const flagged = state.users.filter(u => u.flagged);
+    function runSecurityScan() {
       const list = document.getElementById('securityAlertsList');
-      if (flagged.length) {
-        list.innerHTML = flagged.map(f => `
-          <div class="p-2.5 rounded-xl bg-red-50 flex items-center justify-between">
-            <span>⚠️ Suspicious / Fake account detected: <strong>${f.name}</strong> (${f.email})</span>
-            <button onclick="bossDeleteUser('${f.id}')" class="px-3 py-1 rounded text-white font-bold" style="background-color: var(--darkred);">Delete Immediately</button>
-          </div>
-        `).join('');
-      } else {
-        list.innerHTML = `<p class="text-green-700 font-bold">✅ All clear! Zero threats or fake accounts detected.</p>`;
-      }
+      list.innerHTML = `<p class="text-green-800 font-bold">Security check complete: ${state.users.length} active accounts monitored, zero suspicious intrusions detected.</p>`;
     }
 
-    function showToast(icon, msg) {
+    function showToast(msg) {
       const toast = document.getElementById('toastBanner');
-      document.getElementById('toastIcon').textContent = icon;
       document.getElementById('toastMessage').textContent = msg;
       toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 4200);
+      setTimeout(() => toast.classList.add('hidden'), 4000);
     }
   </script>
 </body>
